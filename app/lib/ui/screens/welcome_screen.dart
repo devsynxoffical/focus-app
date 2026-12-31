@@ -8,6 +8,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../../config.dart';
 import '../../state/account_store.dart';
 import '../theme.dart';
+import '../widgets/royal.dart';
 import 'email_auth_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -36,86 +37,145 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Future<void> _apple() => _run(() async {
-        try {
-          final cred = await SignInWithApple.getAppleIDCredential(
-            scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
-          );
-          final token = cred.identityToken;
-          if (token == null) throw Exception('Apple sign-in did not return a token');
-          final name = [cred.givenName, cred.familyName].whereType<String>().join(' ').trim();
-          if (!mounted) return;
-          await context.read<AccountStore>().signInWithApple(token, name);
-        } on SignInWithAppleAuthorizationException catch (e) {
-          if (e.code == AuthorizationErrorCode.canceled) return;
-          rethrow;
-        }
-      });
+    try {
+      final cred = await SignInWithApple.getAppleIDCredential(
+        scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+      );
+      final token = cred.identityToken;
+      if (token == null) throw Exception('Apple sign-in did not return a token');
+      final name = [cred.givenName, cred.familyName].whereType<String>().join(' ').trim();
+      if (!mounted) return;
+      await context.read<AccountStore>().signInWithApple(token, name);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return;
+      rethrow;
+    }
+  });
 
   Future<void> _google() => _run(() async {
-        final google = GoogleSignIn.instance;
-        if (!_googleReady) {
-          await google.initialize(
-            clientId: AppConfig.googleIosClientId.isEmpty ? null : AppConfig.googleIosClientId,
-            serverClientId: AppConfig.googleServerClientId,
-          );
-          _googleReady = true;
-        }
-        try {
-          final account = await google.authenticate();
-          final idToken = account.authentication.idToken;
-          if (idToken == null) throw Exception('Google sign-in did not return a token');
-          if (!mounted) return;
-          await context.read<AccountStore>().signInWithGoogle(idToken);
-        } on GoogleSignInException catch (e) {
-          if (e.code == GoogleSignInExceptionCode.canceled) return;
-          rethrow;
-        }
-      });
+    final google = GoogleSignIn.instance;
+    if (!_googleReady) {
+      await google.initialize(
+        clientId: AppConfig.googleIosClientId.isEmpty ? null : AppConfig.googleIosClientId,
+        serverClientId: AppConfig.googleServerClientId,
+      );
+      _googleReady = true;
+    }
+    try {
+      final account = await google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) throw Exception('Google sign-in did not return a token');
+      if (!mounted) return;
+      await context.read<AccountStore>().signInWithGoogle(idToken);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      rethrow;
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final showApple = widget.showApple ?? Platform.isIOS;
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Icon(Icons.timer_outlined, size: 88, color: theme.colorScheme.primary),
-              const SizedBox(height: 16),
-              Text(AppConfig.appName, textAlign: TextAlign.center, style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(
-                'Focus for real, earn coins and grow your own realm.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
-              const Spacer(),
-              if (_busy) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
-              if (showApple) ...[
-                FilledButton.icon(
-                  onPressed: _busy ? null : _apple,
-                  icon: const Icon(Icons.apple),
-                  label: const Text('Continue with Apple'),
-                  style: FilledButton.styleFrom(backgroundColor: Colors.black, foregroundColor: Colors.white),
-                ),
-                const SizedBox(height: 12),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/images/welcome_bg.jpg', fit: BoxFit.cover, alignment: const Alignment(0, 0.1), excludeFromSemantics: true),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Royal.night.withValues(alpha: 0.94),
+                Royal.night.withValues(alpha: 0.82),
+                Royal.night.withValues(alpha: 0.05),
+                Royal.night.withValues(alpha: 0.5),
+                Royal.night.withValues(alpha: 0.97),
               ],
-              if (AppConfig.googleSignInConfigured) ...[
-                OutlinedButton.icon(onPressed: _busy ? null : _google, icon: const Icon(Icons.g_mobiledata, size: 32), label: const Text('Continue with Google')),
-                const SizedBox(height: 12),
-              ],
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EmailAuthScreen())),
-                icon: const Icon(Icons.mail_outline),
-                label: const Text('Continue with email'),
+              stops: const [0, 0.46, 0.62, 0.76, 0.9],
               ),
-            ],
+            ),
           ),
-        ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 24, 28, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Spacer(flex: 1),
+                  const Center(child: Crest(size: 110)),
+                  const SizedBox(height: 28),
+                  Text(
+                    AppConfig.appName.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineLarge?.copyWith(color: Royal.goldLight, letterSpacing: 4),
+                  ),
+                  const SizedBox(height: 14),
+                  const Center(child: OrnamentDivider()),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Master your time.\nBuild your kingdom.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: Royal.serif,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      color: Royal.parchment,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Every minute of focus earns gold for your realm.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: Royal.muted),
+                  ),
+                  const Spacer(flex: 5),
+                  if (_busy)
+                    const Center(
+                      child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()),
+                    ),
+                  if (showApple) ...[
+                    FilledButton.icon(
+                      onPressed: _busy ? null : _apple,
+                      icon: const Icon(Icons.apple, size: 22),
+                      label: const Text('Continue with Apple'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (AppConfig.googleSignInConfigured) ...[
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _google,
+                      icon: const Icon(Icons.g_mobiledata, size: 32),
+                      label: const Text('Continue with Google'),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EmailAuthScreen())),
+                    icon: const Icon(Icons.mail_outline),
+                    label: const Text('Continue with email'),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'By continuing you agree to the Terms and Privacy Policy.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

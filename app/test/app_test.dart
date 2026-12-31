@@ -139,7 +139,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(account.status, AccountStatus.signedIn);
-    expect(find.text('Start focusing'), findsOneWidget);
+    expect(find.text('BEGIN FOCUS'), findsOneWidget);
     focus.reset();
   });
 }

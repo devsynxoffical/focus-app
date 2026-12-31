@@ -102,3 +102,7 @@ Package `com.devsynx.focus_app`. App blocking is iOS only; on Android the timer 
 3. In Xcode, pick the team for the Runner target.
 4. App Store Connect: new app, privacy answers matching `PrivacyInfo.xcprivacy`, privacy policy and support URLs, screenshots, demo account for review.
 5. In-app account deletion: Profile > Delete account.
+
+## Design
+
+Royal theme: midnight navy and gold, Cinzel display font and Cormorant Garamond for taglines (both SIL Open Font License, in `app/assets/fonts`), a painted kingdom landscape behind every screen (`app/assets/images`, generated for this app), and a crowned-shield app icon. Screenshots are in `docs/screenshots`.

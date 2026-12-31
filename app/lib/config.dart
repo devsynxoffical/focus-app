@@ -4,10 +4,7 @@ class AppConfig {
   /// Shown in the app. Change it here once the final name is chosen.
   static const appName = 'Focus App';
 
-  static const apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://api-production-cd0d3518.up.railway.app',
-  );
+  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api-production-cd0d3518.up.railway.app');
 
   /// Web OAuth client ID; Google ID tokens are issued for it.
   static const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');

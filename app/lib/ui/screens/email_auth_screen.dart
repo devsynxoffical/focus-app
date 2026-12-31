@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/account_store.dart';
 import '../theme.dart';
+import '../widgets/royal.dart';
 
 class EmailAuthScreen extends StatefulWidget {
   const EmailAuthScreen({super.key});
@@ -55,6 +56,14 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
+              const Center(child: Crest(size: 84)),
+              const SizedBox(height: 12),
+              Text(
+                _register ? 'Found your kingdom' : 'Welcome back',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: Royal.serif, fontSize: 24, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 24),
               if (_register) ...[
                 TextFormField(
                   controller: _name,

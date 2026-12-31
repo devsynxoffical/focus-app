@@ -15,12 +15,14 @@ Future<void> main() async {
   final api = ApiClient(baseUrl: AppConfig.apiBaseUrl);
   final account = AccountStore(api, prefs);
   final focus = FocusController(api: api, account: account, screenTime: ScreenTimeService());
-  runApp(MultiProvider(
-    providers: [
-      ChangeNotifierProvider.value(value: account),
-      ChangeNotifierProvider.value(value: focus),
-    ],
-    child: const FocusApp(),
-  ));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: account),
+        ChangeNotifierProvider.value(value: focus),
+      ],
+      child: const FocusApp(),
+    ),
+  );
   await account.restore();
 }

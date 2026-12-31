@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 /// On other platforms every call is a no-op.
 class ScreenTimeService {
   ScreenTimeService({MethodChannel? channel, bool? supported})
-      : _channel = channel ?? const MethodChannel('focus_app/screen_time'),
-        _supported = supported ?? Platform.isIOS;
+    : _channel = channel ?? const MethodChannel('focus_app/screen_time'),
+      _supported = supported ?? Platform.isIOS;
 
   final MethodChannel _channel;
   final bool _supported;

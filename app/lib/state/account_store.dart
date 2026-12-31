@@ -56,8 +56,7 @@ class AccountStore extends ChangeNotifier {
   Future<void> register(String email, String password, String name) =>
       _signIn(api.post('/auth/register', {'email': email, 'password': password, 'name': name}));
 
-  Future<void> login(String email, String password) =>
-      _signIn(api.post('/auth/login', {'email': email, 'password': password}));
+  Future<void> login(String email, String password) => _signIn(api.post('/auth/login', {'email': email, 'password': password}));
 
   Future<void> signInWithApple(String identityToken, String? name) =>
       _signIn(api.post('/auth/apple', {'identityToken': identityToken, if (name != null && name.isNotEmpty) 'name': name}));

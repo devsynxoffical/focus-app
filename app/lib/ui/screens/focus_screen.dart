@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/focus_controller.dart';
 import '../theme.dart';
 import '../widgets/balance.dart';
+import '../widgets/royal.dart';
 
 const _lengths = [15, 25, 45, 60, 90];
 
@@ -62,76 +65,274 @@ class _FocusScreenState extends State<FocusScreen> {
     final focus = context.watch<FocusController>();
     final theme = Theme.of(context);
     final result = focus.lastResult;
+    final total = focus.session != null ? Duration(minutes: focus.session!.plannedMinutes) : Duration(minutes: _minutes);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Focus'), actions: const [Balance()]),
+      appBar: AppBar(title: const Text('FOCUS'), actions: const [Balance()]),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             Center(
-              child: SizedBox.square(
-                dimension: 240,
-                child: Stack(fit: StackFit.expand, children: [
-                  CircularProgressIndicator(
-                    value: focus.running ? focus.progress : 0,
-                    strokeWidth: 14,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  ),
-                  Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(
-                        focus.running ? formatClock(focus.remaining) : formatClock(Duration(minutes: _minutes)),
-                        style: theme.textTheme.displayMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                      ),
-                      Text(focus.running ? 'Stay focused' : 'Ready', style: theme.textTheme.titleMedium),
-                    ]),
-                  ),
-                ]),
+              child: _FocusDial(
+                progress: focus.running ? focus.progress : 0,
+                label: formatClock(focus.running ? focus.remaining : total),
+                caption: focus.running ? 'Hold the line' : 'Ready',
               ),
             ),
-            const SizedBox(height: 32),
-            if (result != null) ...[
-              _ResultCard(result: result, onClose: focus.clearResult),
-              const SizedBox(height: 24),
-            ],
+            const SizedBox(height: 24),
+            if (result != null) ...[_ResultCard(result: result, onClose: focus.clearResult), const SizedBox(height: 20)],
             if (!focus.running) ...[
-              Text('Session length', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final m in _lengths)
-                  ChoiceChip(label: Text('$m min'), selected: _minutes == m, onSelected: (_) => setState(() => _minutes = m)),
-              ]),
-              if (focus.screenTime.isSupported) ...[
-                const SizedBox(height: 16),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Block distracting apps'),
-                  subtitle: const Text('Uses Screen Time while the session runs'),
-                  value: focus.blockingEnabled,
-                  onChanged: (v) => _toggleBlocking(focus, v),
+              RoyalPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionLabel('Session length'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        for (final m in _lengths)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              child: _LengthChip(minutes: m, selected: _minutes == m, onTap: () => setState(() => _minutes = m)),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (focus.screenTime.isSupported) ...[
+                      const SizedBox(height: 8),
+                      const Divider(),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Icon(Icons.shield_outlined, color: Royal.goldLight),
+                        title: const Text('Guard against distractions', style: TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: const Text('Blocks chosen apps with Screen Time', style: TextStyle(color: Royal.muted)),
+                        value: focus.blockingEnabled,
+                        onChanged: (v) => _toggleBlocking(focus, v),
+                      ),
+                      if (focus.blockingEnabled)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () => focus.screenTime.pickApps(),
+                            icon: const Icon(Icons.tune, size: 18),
+                            label: const Text('Choose blocked apps'),
+                          ),
+                        ),
+                    ],
+                  ],
                 ),
-                if (focus.blockingEnabled)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(onPressed: () => focus.screenTime.pickApps(), child: const Text('Change blocked apps')),
-                  ),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(onPressed: focus.busy ? null : () => _start(focus), child: const Text('Start focusing')),
-              const SizedBox(height: 12),
-              Text(
-                'Earn 2 coins per minute, plus 20% when you finish. Every hour of finished focus earns a chest.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
               ),
-            ] else
-              OutlinedButton(onPressed: focus.busy ? null : () => _giveUp(focus), child: const Text('Give up')),
+              const SizedBox(height: 20),
+              FilledButton(onPressed: focus.busy ? null : () => _start(focus), child: const Text('BEGIN FOCUS')),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CoinIcon(size: 15),
+                  const SizedBox(width: 6),
+                  Text(
+                    '+${(_minutes * 2.4).round()} gold for a finished session',
+                    style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted),
+                  ),
+                ],
+              ),
+            ] else ...[
+              RoyalPanel(
+                child: Row(
+                  children: [
+                    const Icon(Icons.shield, color: Royal.goldLight),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        focus.blockingEnabled
+                            ? 'Your walls are up. Distracting apps are blocked.'
+                            : 'Stay with it. Your reward grows every minute.',
+                        style: const TextStyle(fontFamily: Royal.serif, fontSize: 18, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton(
+                onPressed: focus.busy ? null : () => _giveUp(focus),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Royal.muted,
+                  side: BorderSide(color: Royal.muted.withValues(alpha: 0.5)),
+                ),
+                child: const Text('Give up'),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class _LengthChip extends StatelessWidget {
+  const _LengthChip({required this.minutes, required this.selected, required this.onTap});
+  final int minutes;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: '$minutes minutes',
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: selected ? Royal.goldGradient : null,
+          color: selected ? null : Royal.night.withValues(alpha: 0.5),
+          border: Border.all(color: Royal.gold.withValues(alpha: selected ? 1 : 0.35)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$minutes',
+              style: TextStyle(
+                fontFamily: Royal.display,
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                color: selected ? Royal.night : Royal.parchment,
+              ),
+            ),
+            Text('min', style: TextStyle(fontSize: 11, color: selected ? Royal.night : Royal.muted)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _FocusDial extends StatelessWidget {
+  const _FocusDial({required this.progress, required this.label, required this.caption});
+  final double progress;
+  final String label;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 270,
+    child: CustomPaint(
+      painter: _DialPainter(progress),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShaderMask(
+              shaderCallback: (r) => Royal.goldGradient.createShader(r),
+              child: const Icon(Icons.castle, size: 30, color: Colors.white),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: Royal.display,
+                fontWeight: FontWeight.w700,
+                fontSize: 50,
+                color: Royal.parchment,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+            Text(
+              caption.toUpperCase(),
+              style: const TextStyle(letterSpacing: 3, fontSize: 12, color: Royal.goldLight, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DialPainter extends CustomPainter {
+  _DialPainter(this.progress);
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+
+    // Ticks around the dial.
+    final tick = Paint()..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 60; i++) {
+      final a = -math.pi / 2 + i * math.pi / 30;
+      final major = i % 5 == 0;
+      final done = i / 60 < progress;
+      tick
+        ..strokeWidth = major ? 2.4 : 1.2
+        ..color = done ? Royal.goldLight : Royal.gold.withValues(alpha: major ? 0.5 : 0.22);
+      final outer = r - 2;
+      final inner = r - (major ? 14 : 9);
+      canvas.drawLine(c + Offset(math.cos(a), math.sin(a)) * inner, c + Offset(math.cos(a), math.sin(a)) * outer, tick);
+    }
+
+    // Face.
+    final face = r - 26;
+    canvas.drawCircle(
+      c,
+      face,
+      Paint()
+        ..shader = RadialGradient(colors: [Royal.navyLight, Royal.night.withValues(alpha: 0.95)])
+            .createShader(Rect.fromCircle(center: c, radius: face)),
+    );
+    canvas.drawCircle(
+      c,
+      face,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Royal.gold.withValues(alpha: 0.4),
+    );
+
+    // Progress arc.
+    final arcR = r - 20;
+    final rect = Rect.fromCircle(center: c, radius: arcR);
+    canvas.drawCircle(
+      c,
+      arcR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..color = Royal.night,
+    );
+    if (progress > 0) {
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        2 * math.pi * progress,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6
+          ..strokeCap = StrokeCap.round
+          ..shader = const SweepGradient(
+            startAngle: -math.pi / 2,
+            endAngle: 3 * math.pi / 2,
+            colors: [Royal.goldDark, Royal.gold, Royal.goldLight],
+            transform: GradientRotation(-math.pi / 2),
+          ).createShader(rect),
+      );
+      final a = -math.pi / 2 + 2 * math.pi * progress;
+      final dot = c + Offset(math.cos(a), math.sin(a)) * arcR;
+      canvas.drawCircle(dot, 9, Paint()..color = Royal.gold.withValues(alpha: 0.3));
+      canvas.drawCircle(dot, 5, Paint()..color = Royal.goldLight);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) => old.progress != progress;
 }
 
 class _ResultCard extends StatelessWidget {
@@ -142,16 +343,43 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = result.session;
-    final title = s.completed ? 'Session complete' : 'Session ended early';
-    return Card(
-      child: ListTile(
-        leading: Icon(s.completed ? Icons.check_circle : Icons.timelapse, color: s.completed ? Colors.green : null),
-        title: Text(title),
-        subtitle: Text([
-          '${formatMinutes(s.minutes)} focused, +${s.coinsEarned} coins',
-          if (result.chestsEarned > 0) 'You earned ${result.chestsEarned == 1 ? 'a chest' : '${result.chestsEarned} chests'}!',
-        ].join('\n')),
-        trailing: IconButton(icon: const Icon(Icons.close), onPressed: onClose, tooltip: 'Dismiss'),
+    return RoyalPanel(
+      highlight: s.completed,
+      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+      child: Row(
+        children: [
+          Icon(s.completed ? Icons.emoji_events : Icons.hourglass_bottom, color: s.completed ? Royal.goldLight : Royal.muted, size: 32),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.completed ? 'Victory' : 'Retreat', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Royal.goldLight)),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Text('${formatMinutes(s.minutes)} focused  ·  '),
+                    const CoinIcon(size: 14),
+                    Text(
+                      ' +${s.coinsEarned}',
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Royal.goldLight),
+                    ),
+                  ],
+                ),
+                if (result.chestsEarned > 0)
+                  Text(
+                    result.chestsEarned == 1 ? 'A treasure chest awaits you!' : '${result.chestsEarned} treasure chests await you!',
+                    style: const TextStyle(color: Royal.goldLight),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, color: Royal.muted),
+            onPressed: onClose,
+            tooltip: 'Dismiss',
+          ),
+        ],
       ),
     );
   }

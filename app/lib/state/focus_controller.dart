@@ -17,7 +17,7 @@ class FocusResult {
 /// counts down against them, corrected for the phone's clock offset.
 class FocusController extends ChangeNotifier {
   FocusController({required this.api, required this.account, required this.screenTime, DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final ApiClient api;
   final AccountStore account;
