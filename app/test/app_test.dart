@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:focus_app/ui/widgets/royal.dart';
 import 'package:focus_app/api/api_client.dart';
 import 'package:focus_app/app.dart';
 import 'package:focus_app/models/models.dart';
@@ -32,6 +33,7 @@ Future<(FakeBackend, AccountStore, FocusController, _FakeScreenTime)> _setup({Ma
 }
 
 void main() {
+  Motion.enabled = false;
   group('models', () {
     test('session remaining time and progress', () {
       final s = FocusSession.fromJson({'id': 'x', 'plannedMinutes': 10, 'startedAt': '2026-06-01T10:00:00Z', 'status': 'active'});
@@ -43,12 +45,22 @@ void main() {
 
     test('realm upgrade cost scales with level and stops at max', () {
       final realm = Realm.fromJson({
-        'gridSize': 6, 'maxLevel': 5, 'realmLevel': 2,
+        'gridSize': 6,
+        'maxLevel': 5,
+        'realmLevel': 2,
         'placements': [
           {'id': 'p', 'kind': 'building', 'key': 'cottage', 'level': 2, 'x': 0, 'y': 0},
           {'id': 'q', 'kind': 'building', 'key': 'cottage', 'level': 5, 'x': 1, 'y': 0},
         ],
-        'buildings': [{'key': 'cottage', 'name': 'Cottage', 'unlockLevel': 0, 'unlocked': true, 'cost': {'coins': 60, 'gems': 0}}],
+        'buildings': [
+          {
+            'key': 'cottage',
+            'name': 'Cottage',
+            'unlockLevel': 0,
+            'unlocked': true,
+            'cost': {'coins': 60, 'gems': 0},
+          },
+        ],
         'inventory': [],
       });
       expect(realm.upgradeCost(realm.at(0, 0)!)!.coins, 180);
@@ -123,10 +135,15 @@ void main() {
   testWidgets('signed-out users see the welcome screen and can sign in by email', (tester) async {
     final (_, account, focus, _) = await _setup();
     await tester.runAsync(account.restore);
-    await tester.pumpWidget(MultiProvider(
-      providers: [ChangeNotifierProvider.value(value: account), ChangeNotifierProvider.value(value: focus)],
-      child: const FocusApp(),
-    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: account),
+          ChangeNotifierProvider.value(value: focus),
+        ],
+        child: const FocusApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Continue with email'), findsOneWidget);
     expect(find.text('Continue with Apple'), findsNothing); // not iOS in tests

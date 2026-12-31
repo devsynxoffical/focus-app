@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Royal palette: midnight navy, burnished gold, parchment and crimson.
 abstract final class Royal {
+  /// Shadow for text drawn straight on a painted background.
+  static const textShadow = [
+    Shadow(color: Color(0xE6000000), blurRadius: 10),
+    Shadow(color: Color(0x99000000), blurRadius: 2, offset: Offset(0, 1)),
+  ];
+
   static const night = Color(0xFF0B1226);
   static const navy = Color(0xFF131D3B);
   static const navyLight = Color(0xFF1C2A52);

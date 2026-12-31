@@ -152,7 +152,10 @@ class _FocusScreenState extends State<FocusScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: focus.busy ? null : () => _start(focus), child: const Text('Begin Focus')),
+              Animated.pulse(
+                amount: 0.02,
+                child: GoldButton(label: 'Begin Focus', icon: Icons.play_arrow_rounded, onPressed: focus.busy ? null : () => _start(focus)),
+              ),
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -279,7 +282,7 @@ class _FocusDial extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Art('island', size: 92),
+            const Animated.float(amount: 5, child: Art('island', size: 96)),
             Text(
               label,
               style: const TextStyle(

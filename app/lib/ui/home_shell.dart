@@ -47,7 +47,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // Rebuilt per switch, so each tab reloads fresh data when opened.
     final pages = [const FocusScreen(), const RealmScreen(), const ChestsScreen(), const LeaderboardScreen(), const ProfileScreen()];
     return Scaffold(
-      body: RoyalBackdrop(image: _scenes[_tab], dim: 0.5, child: pages[_tab]),
+      body: RoyalBackdrop(image: _scenes[_tab], dim: 0.42, child: pages[_tab]),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Royal.gold.withValues(alpha: 0.35))),

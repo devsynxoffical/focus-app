@@ -162,10 +162,20 @@ class _RealmScreenState extends State<RealmScreen> {
                   const SizedBox(height: 16),
                   _RealmMap(realm: realm, onTap: _openTile),
                   const SizedBox(height: 12),
-                  Text(
-                    'Tap an empty plot to build. Tap a building to upgrade it.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted),
+                  RoyalPanel(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
+                    child: const Row(
+                      children: [
+                        Art('cottage', size: 44),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Tap an empty plot to build. Tap a building to upgrade it.',
+                            style: TextStyle(fontSize: 13, color: Royal.parchment),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

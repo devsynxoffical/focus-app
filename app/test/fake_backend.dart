@@ -12,23 +12,37 @@ class FakeBackend {
   final requests = <String>[];
   bool rejectToken = false;
 
-  Map<String, dynamic> get user => {'id': 'u1', 'email': 'a@ex.com', 'name': 'Ann', 'coins': coins, 'gems': 0, 'chestProgress': chestProgress};
+  Map<String, dynamic> get user => {
+    'id': 'u1',
+    'email': 'a@ex.com',
+    'name': 'Ann',
+    'coins': coins,
+    'gems': 0,
+    'chestProgress': chestProgress,
+  };
 
   late final client = MockClient((req) async {
     final path = req.url.path.replaceFirst('/v1', '');
     requests.add('${req.method} $path');
     if (path.startsWith('/auth/')) {
       if (path == '/auth/login' && (jsonDecode(req.body) as Map)['password'] != 'password123') {
-        return _json(401, {'error': {'code': 'bad_credentials', 'message': 'Wrong email or password'}});
+        return _json(401, {
+          'error': {'code': 'bad_credentials', 'message': 'Wrong email or password'},
+        });
       }
       return _json(200, {'token': 'tok', 'user': user});
     }
     if (rejectToken || req.headers['Authorization'] != 'Bearer tok') {
-      return _json(401, {'error': {'code': 'unauthorized', 'message': 'Not signed in'}});
+      return _json(401, {
+        'error': {'code': 'unauthorized', 'message': 'Not signed in'},
+      });
     }
     switch ('${req.method} $path') {
       case 'GET /me':
-        return _json(200, {'user': user, 'stats': {'totalMinutes': 0, 'sessionsCompleted': 0, 'streakDays': 0, 'realmLevel': 0}});
+        return _json(200, {
+          'user': user,
+          'stats': {'totalMinutes': 0, 'sessionsCompleted': 0, 'streakDays': 0, 'realmLevel': 0},
+        });
       case 'DELETE /me':
         return http.Response('', 204);
       case 'GET /focus/active':
@@ -47,14 +61,21 @@ class FakeBackend {
         coins += earned;
         active = null;
         return _json(200, {
-          'session': {...s, 'status': done ? 'completed' : 'abandoned', 'minutes': minutes, 'coinsEarned': earned, 'endedAt': now.toIso8601String()},
+          'session': {
+            ...s,
+            'status': done ? 'completed' : 'abandoned',
+            'minutes': minutes,
+            'coinsEarned': earned,
+            'endedAt': now.toIso8601String(),
+          },
           'chestsEarned': 0,
           'user': user,
         });
     }
-    return _json(404, {'error': {'code': 'not_found', 'message': 'Not found'}});
+    return _json(404, {
+      'error': {'code': 'not_found', 'message': 'Not found'},
+    });
   });
 
-  http.Response _json(int status, Object body) =>
-      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+  http.Response _json(int status, Object body) => http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
 }

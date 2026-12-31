@@ -108,7 +108,11 @@ class ProfileScreen extends StatelessWidget {
                   child: Text(
                     user.displayName,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.headlineSmall?.copyWith(color: Royal.goldLight),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: Royal.goldLight,
+                      fontWeight: FontWeight.w800,
+                      shadows: Royal.textShadow,
+                    ),
                   ),
                 ),
                 IconButton(icon: const Icon(Icons.edit, size: 18), tooltip: 'Change name', onPressed: () => _rename(context, account)),
@@ -118,7 +122,7 @@ class ProfileScreen extends StatelessWidget {
               Text(
                 user.email!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Royal.muted),
+                style: const TextStyle(color: Royal.parchment, shadows: Royal.textShadow),
               ),
             const SizedBox(height: 8),
             const Center(child: OrnamentDivider()),

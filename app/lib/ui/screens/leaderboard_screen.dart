@@ -65,7 +65,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           'Greatest kingdoms',
                           style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Royal.goldLight, fontWeight: FontWeight.w800),
                         ),
-                        const Text('Ranked by minutes of finished focus', style: TextStyle(color: Royal.muted, fontSize: 12)),
+                        const Text('Ranked by focus time', style: TextStyle(color: Royal.muted, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -135,10 +135,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                               ),
                             ],
                           )
-                        : ListView.builder(
+                        : ListView(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            itemCount: entries.length,
-                            itemBuilder: (_, i) => _RankRow(entry: entries[i]),
+                            children: [
+                              if (entries.length >= 3) ...[_Podium(top: entries.take(3).toList()), const SizedBox(height: 12)],
+                              for (final e in entries.length >= 3 ? entries.skip(3) : entries) _RankRow(entry: e),
+                            ],
                           ),
                   ),
           ),
@@ -200,4 +202,76 @@ class _RankRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Podium extends StatelessWidget {
+  const _Podium({required this.top});
+  final List<LeaderboardEntry> top;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        child: _Step(entry: top[1], height: 92, color: Royal.silver, art: 'library'),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _Step(entry: top[0], height: 124, color: Royal.gold, art: 'keep', crown: true),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _Step(entry: top[2], height: 72, color: Royal.bronze, art: 'watchtower'),
+      ),
+    ],
+  );
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.entry, required this.height, required this.color, required this.art, this.crown = false});
+  final LeaderboardEntry entry;
+  final double height;
+  final Color color;
+  final String art;
+  final bool crown;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (crown) const Icon(Icons.emoji_events, color: Royal.goldLight, size: 26),
+      crown ? Animated.float(amount: 4, child: Art(art, size: 84)) : Art(art, size: 68),
+      const SizedBox(height: 4),
+      Text(
+        entry.isMe ? '${entry.name} (you)' : entry.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontWeight: FontWeight.w700, color: entry.isMe ? Royal.goldLight : Royal.parchment, shadows: Royal.textShadow),
+      ),
+      Text(
+        formatMinutes(entry.minutes),
+        style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700, shadows: Royal.textShadow),
+      ),
+      const SizedBox(height: 6),
+      Container(
+        height: height,
+        width: double.infinity,
+        alignment: Alignment.topCenter,
+        padding: const EdgeInsets.only(top: 10),
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color.withValues(alpha: 0.95), color.withValues(alpha: 0.35)],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 16)],
+        ),
+        child: Text(
+          '${entry.rank}',
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Royal.night),
+        ),
+      ),
+    ],
+  );
 }

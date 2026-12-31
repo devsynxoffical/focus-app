@@ -53,7 +53,7 @@ class _ChestsScreenState extends State<ChestsScreen> {
         await showDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
-            icon: const Art('chest_open', size: 130),
+            icon: const Glow(size: 190, child: Animated.float(amount: 5, child: Art('chest_open', size: 140))),
             title: const Text('Treasure!', textAlign: TextAlign.center),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -221,7 +221,7 @@ class _ClosedChest extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: Royal.gold.withValues(alpha: 0.35), blurRadius: 30)],
               ),
-              child: const Art('chest_closed', size: 96),
+              child: const Animated.wobble(child: Glow(size: 120, child: Art('chest_closed', size: 96))),
             ),
           ),
         ),
