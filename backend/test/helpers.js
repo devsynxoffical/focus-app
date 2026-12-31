@@ -17,16 +17,22 @@ export const setup = async () => {
   await migrate(pool);
   const clock = { t: new Date('2026-06-01T10:00:00Z') };
   let rolls = [];
+  const appleCalls = [];
+  const appleTokens = {
+    exchangeCode: async (code, clientId) => { appleCalls.push(['exchange', code, clientId]); return `refresh-${code}`; },
+    revoke: async (token, clientId) => { appleCalls.push(['revoke', token, clientId]); return true; },
+  };
   const app = createApp({
     pool,
     now: () => new Date(clock.t),
     rng: () => (rolls.length ? rolls.shift() : 0.99),
     authRateLimit: 1000,
+    appleTokens,
     verifiers: {
       verifyApple: async (t) => {
         if (!t.startsWith('apple:')) throw unauthorized('Invalid Apple sign-in', 'invalid_apple_token');
         const [, sub, email] = t.split(':');
-        return { sub, email: email || null };
+        return { sub, email: email || null, clientId: 'com.example.focus' };
       },
       verifyGoogle: async (t) => {
         if (!t.startsWith('google:')) throw unauthorized('Invalid Google sign-in', 'invalid_google_token');
@@ -42,5 +48,5 @@ export const setup = async () => {
     const res = await api.post('/v1/auth/register').send({ email, password: 'password123', name });
     return { token: res.body.token, user: res.body.user, auth: { Authorization: `Bearer ${res.body.token}` } };
   };
-  return { pool, api, advance, setRolls, signUp, clock };
+  return { pool, api, advance, setRolls, signUp, clock, appleCalls };
 };

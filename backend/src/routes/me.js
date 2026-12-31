@@ -21,7 +21,7 @@ export const streakDays = (dates, now) => {
   return streak;
 };
 
-export const meRoutes = ({ pool, now }) => {
+export const meRoutes = ({ pool, now, appleTokens }) => {
   const r = Router();
 
   r.get('/', async (req, res) => {
@@ -58,7 +58,17 @@ export const meRoutes = ({ pool, now }) => {
 
   // Permanently deletes the account and all its data (sessions, realm,
   // chests, inventory cascade with the user row).
+  // Revokes Sign in with Apple first, as Apple asks; a failed revoke is
+  // logged and does not stop the deletion.
   r.delete('/', async (req, res) => {
+    const user = (await pool.query('SELECT apple_refresh_token, apple_client_id FROM users WHERE id = $1', [req.userId])).rows[0];
+    if (user?.apple_refresh_token && appleTokens) {
+      try {
+        await appleTokens.revoke(user.apple_refresh_token, user.apple_client_id);
+      } catch (e) {
+        console.error('Apple token revoke failed:', e.message);
+      }
+    }
     await pool.query('DELETE FROM users WHERE id = $1', [req.userId]);
     res.status(204).end();
   });

@@ -48,6 +48,9 @@ class FocusController extends ChangeNotifier {
     _syncClock(res);
     final s = res['session'];
     session = s == null ? null : FocusSession.fromJson(s as Map<String, dynamic>);
+    // No running session, or its time is up: make sure nothing stays blocked,
+    // even if finishing it on the server fails below.
+    if (session == null || remaining == Duration.zero) unawaited(screenTime.unblockApps());
     if (session != null) {
       if (remaining == Duration.zero) {
         await finish();
@@ -66,7 +69,7 @@ class FocusController extends ChangeNotifier {
       _syncClock(res);
       session = FocusSession.fromJson(res['session'] as Map<String, dynamic>);
       lastResult = null;
-      if (blockingEnabled) await screenTime.blockApps();
+      if (blockingEnabled) await screenTime.blockApps(until: _clock().add(remaining));
       _startTicker();
     } finally {
       busy = false;
@@ -116,6 +119,9 @@ class FocusController extends ChangeNotifier {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (remaining == Duration.zero) {
         _ticker?.cancel();
+        // Lift the block on the phone right away; the server call may fail
+        // when offline and is retried on the next load.
+        unawaited(screenTime.unblockApps());
         unawaited(finish().catchError((_) => null));
       }
       notifyListeners();

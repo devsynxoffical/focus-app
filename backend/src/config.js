@@ -10,6 +10,12 @@ export const config = {
   // Google OAuth client IDs allowed as the audience of Google ID tokens.
   googleClientIds: list(process.env.GOOGLE_CLIENT_IDS),
   corsOrigins: list(process.env.CORS_ORIGINS),
+  // Sign in with Apple key, used only to revoke Apple tokens on account deletion.
+  appleTeamId: process.env.APPLE_TEAM_ID || '',
+  appleKeyId: process.env.APPLE_KEY_ID || '',
+  applePrivateKey: process.env.APPLE_PRIVATE_KEY || '',
+  // Shown on the terms and privacy pages.
+  supportEmail: process.env.SUPPORT_EMAIL || '',
 };
 
 export const assertConfig = () => {

@@ -17,7 +17,7 @@ class _FakeScreenTime extends ScreenTimeService {
   int blocks = 0;
   int unblocks = 0;
   @override
-  Future<void> blockApps() async => blocks++;
+  Future<void> blockApps({required DateTime until}) async => blocks++;
   @override
   Future<void> unblockApps() async => unblocks++;
 }
@@ -128,6 +128,19 @@ void main() {
       await focus.load();
       expect(focus.running, isFalse);
       expect(focus.lastResult!.session.completed, isTrue);
+      focus.dispose();
+    });
+
+    test('blocked apps are released when time is up even if the server cannot be reached', () async {
+      final (backend, account, focus, st) = await _setup();
+      await account.login('a@ex.com', 'password123');
+      focus.setBlocking(true);
+      await focus.start(15);
+      expect(st.blocks, 1);
+      backend.now = backend.now.add(const Duration(hours: 1));
+      backend.failFinish = true;
+      await expectLater(focus.load(), throwsA(isA<ApiException>()));
+      expect(st.unblocks, 1);
       focus.dispose();
     });
   });

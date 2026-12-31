@@ -6,7 +6,8 @@ import { ZodError } from 'zod';
 import { config } from './config.js';
 import { HttpError } from './errors.js';
 import { requireAuth } from './auth/tokens.js';
-import { verifyApple, verifyGoogle } from './auth/social.js';
+import { appleTokens as realAppleTokens, verifyApple, verifyGoogle } from './auth/social.js';
+import { legalRoutes } from './routes/legal.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
 import { focusRoutes } from './routes/focus.js';
@@ -23,6 +24,7 @@ export const createApp = ({
   now = () => new Date(),
   rng = Math.random,
   verifiers = { verifyApple, verifyGoogle },
+  appleTokens = realAppleTokens,
   authRateLimit = 30,
 }) => {
   const app = express();
@@ -36,13 +38,15 @@ export const createApp = ({
     res.json({ ok: true });
   });
 
-  const deps = { pool, now, rng, ...verifiers };
+  const deps = { pool, now, rng, appleTokens, ...verifiers };
+  const auth = requireAuth(pool);
+  app.use(legalRoutes());
   app.use('/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: authRateLimit }), authRoutes(deps));
-  app.use('/v1/me', requireAuth, meRoutes(deps));
-  app.use('/v1/focus', requireAuth, focusRoutes(deps));
-  app.use('/v1/realm', requireAuth, realmRoutes(deps));
-  app.use('/v1/chests', requireAuth, chestRoutes(deps));
-  app.use('/v1/leaderboard', requireAuth, leaderboardRoutes(deps));
+  app.use('/v1/me', auth, meRoutes(deps));
+  app.use('/v1/focus', auth, focusRoutes(deps));
+  app.use('/v1/realm', auth, realmRoutes(deps));
+  app.use('/v1/chests', auth, chestRoutes(deps));
+  app.use('/v1/leaderboard', auth, leaderboardRoutes(deps));
 
   app.use((_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Not found' } }));
 

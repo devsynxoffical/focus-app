@@ -14,7 +14,7 @@ const sign = (claims, key = privateKey) => jwt.sign(claims, key, { algorithm: 'R
 const base = { iss: 'https://appleid.apple.com', aud: 'com.example.focus', sub: 's1', email: 'X@ex.com', email_verified: 'true' };
 
 test('apple: accepts a valid token', async () => {
-  assert.deepEqual(await verifyApple(sign(base), { getKeys }), { sub: 's1', email: 'x@ex.com' });
+  assert.deepEqual(await verifyApple(sign(base), { getKeys }), { sub: 's1', email: 'x@ex.com', clientId: 'com.example.focus' });
 });
 
 test('apple: rejects other app, forged signature, wrong issuer, garbage', async () => {

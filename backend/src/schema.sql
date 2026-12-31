@@ -49,3 +49,9 @@ CREATE TABLE IF NOT EXISTS placements (
   y       integer NOT NULL,
   UNIQUE (user_id, x, y)
 );
+
+-- Added after launch: bumping token_version signs out every device;
+-- the Apple refresh token lets account deletion revoke Sign in with Apple.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_refresh_token text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_client_id text;

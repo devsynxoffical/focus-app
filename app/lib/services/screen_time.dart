@@ -26,14 +26,17 @@ class ScreenTimeService {
 
   Future<bool> hasSelection() => _call('hasSelection');
 
-  Future<void> blockApps() => _call('block');
+  /// Blocks the picked apps until [until] (the phone's clock). The native
+  /// side also asks Apple's Device Activity monitor to lift the block at that
+  /// time, so it ends even if this app is closed or offline.
+  Future<void> blockApps({required DateTime until}) => _call('block', {'endsAt': until.millisecondsSinceEpoch});
 
   Future<void> unblockApps() => _call('unblock');
 
-  Future<bool> _call(String method) async {
+  Future<bool> _call(String method, [Map<String, Object?>? args]) async {
     if (!_supported) return false;
     try {
-      return await _channel.invokeMethod<bool>(method) ?? false;
+      return await _channel.invokeMethod<bool>(method, args) ?? false;
     } on PlatformException {
       return false;
     } on MissingPluginException {

@@ -11,6 +11,7 @@ class FakeBackend {
   int chestProgress = 0;
   final requests = <String>[];
   bool rejectToken = false;
+  bool failFinish = false;
 
   Map<String, dynamic> get user => {
     'id': 'u1',
@@ -35,6 +36,11 @@ class FakeBackend {
     if (rejectToken || req.headers['Authorization'] != 'Bearer tok') {
       return _json(401, {
         'error': {'code': 'unauthorized', 'message': 'Not signed in'},
+      });
+    }
+    if (failFinish && path.endsWith('/finish')) {
+      return _json(503, {
+        'error': {'code': 'unavailable', 'message': 'Offline'},
       });
     }
     switch ('${req.method} $path') {

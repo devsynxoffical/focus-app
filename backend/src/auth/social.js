@@ -43,7 +43,7 @@ export const verifyApple = async (identityToken, { getKeys = fetchAppleKeys } = 
       issuer: 'https://appleid.apple.com',
       audience: config.appleBundleIds,
     });
-    return { sub: p.sub, email: p.email && isTrue(p.email_verified) ? p.email.toLowerCase() : null };
+    return { sub: p.sub, email: p.email && isTrue(p.email_verified) ? p.email.toLowerCase() : null, clientId: p.aud };
   } catch {
     throw unauthorized('Invalid Apple sign-in', 'invalid_apple_token');
   }
@@ -64,4 +64,55 @@ export const verifyGoogle = async (idToken, { fetchInfo = getJson } = {}) => {
     throw unauthorized('Invalid Google sign-in', 'invalid_google_token');
   }
   return { sub: info.sub, email: info.email.toLowerCase(), name: info.name || '' };
+};
+
+// Sign in with Apple token revocation. Apple asks apps that offer account
+// deletion to revoke the user's tokens. This needs a Sign in with Apple key
+// from the developer account, set as APPLE_TEAM_ID, APPLE_KEY_ID and
+// APPLE_PRIVATE_KEY (the .p8 file's contents). Without them it is skipped.
+
+const appleConfigured = () => Boolean(config.appleTeamId && config.appleKeyId && config.applePrivateKey);
+
+const clientSecret = (clientId) =>
+  jwt.sign({}, config.applePrivateKey.replace(/\\n/g, '\n'), {
+    algorithm: 'ES256',
+    keyid: config.appleKeyId,
+    issuer: config.appleTeamId,
+    subject: clientId,
+    audience: 'https://appleid.apple.com',
+    expiresIn: '5m',
+  });
+
+const appleForm = (url, fields) =>
+  fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(fields),
+  });
+
+export const appleTokens = {
+  /** Trades a sign-in authorization code for a refresh token, or null. */
+  exchangeCode: async (code, clientId) => {
+    if (!appleConfigured()) return null;
+    const res = await appleForm('https://appleid.apple.com/auth/token', {
+      client_id: clientId,
+      client_secret: clientSecret(clientId),
+      code,
+      grant_type: 'authorization_code',
+    });
+    if (!res.ok) throw new Error(`Apple token exchange answered ${res.status}`);
+    return (await res.json()).refresh_token || null;
+  },
+  /** Revokes a refresh token. Returns false when not configured. */
+  revoke: async (token, clientId) => {
+    if (!appleConfigured()) return false;
+    const res = await appleForm('https://appleid.apple.com/auth/revoke', {
+      client_id: clientId,
+      client_secret: clientSecret(clientId),
+      token,
+      token_type_hint: 'refresh_token',
+    });
+    if (!res.ok) throw new Error(`Apple token revoke answered ${res.status}`);
+    return true;
+  },
 };

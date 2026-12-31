@@ -137,7 +137,46 @@ test('profile stats, rename, streak, delete account removes everything', async (
   assert.equal(me.body.stats.streakDays, 2);
   assert.equal((await h.api.patch('/v1/me').set(auth).send({ name: 'New' })).body.user.name, 'New');
   assert.equal((await h.api.delete('/v1/me').set(auth)).status, 204);
-  assert.equal((await h.api.get('/v1/me').set(auth)).status, 404);
+  assert.equal((await h.api.get('/v1/me').set(auth)).status, 401);
   const left = await h.pool.query('SELECT COUNT(*)::int AS n FROM focus_sessions WHERE user_id = $1', [me.body.user.id]);
   assert.equal(left.rows[0].n, 0);
+});
+
+test('a verified Apple or Google email takes over an unverified email account', async () => {
+  // Someone registers another person's email with a password first.
+  const squatter = await h.signUp('victim@ex.com');
+  const a = await h.api.post('/v1/auth/apple').send({ identityToken: 'apple:victimsub:victim@ex.com' });
+  assert.equal(a.status, 200);
+  // The squatter's session and password stop working.
+  assert.equal((await h.api.get('/v1/me').set(squatter.auth)).status, 401);
+  const login = await h.api.post('/v1/auth/login').send({ email: 'victim@ex.com', password: 'password123' });
+  assert.equal(login.status, 401);
+  // The real owner keeps access.
+  assert.equal((await h.api.get('/v1/me').set({ Authorization: `Bearer ${a.body.token}` })).status, 200);
+});
+
+test('Apple and Google sign-ups get a made-up public name', async () => {
+  const a = await h.api.post('/v1/auth/apple').send({ identityToken: 'apple:namesub:named@ex.com', name: 'Real Person' });
+  assert.notEqual(a.body.user.name, 'Real Person');
+  assert.match(a.body.user.name, /^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/);
+  const g = await h.api.post('/v1/auth/google').send({ idToken: 'google:gnamesub:gnamed@ex.com' });
+  assert.notEqual(g.body.user.name, 'G User');
+  const e = await h.signUp();
+  assert.ok(e.user.name.length > 0);
+});
+
+test('deleting an Apple account revokes the Apple token', async () => {
+  const a = await h.api.post('/v1/auth/apple').send({ identityToken: 'apple:revsub', authorizationCode: 'code1' });
+  assert.equal(a.status, 200);
+  assert.deepEqual(h.appleCalls.at(-1), ['exchange', 'code1', 'com.example.focus']);
+  const del = await h.api.delete('/v1/me').set({ Authorization: `Bearer ${a.body.token}` });
+  assert.equal(del.status, 204);
+  assert.deepEqual(h.appleCalls.at(-1), ['revoke', 'refresh-code1', 'com.example.focus']);
+});
+
+test('terms and privacy pages are public', async () => {
+  const p = await h.api.get('/privacy');
+  assert.equal(p.status, 200);
+  assert.match(p.text, /Privacy Policy/);
+  assert.equal((await h.api.get('/terms')).status, 200);
 });

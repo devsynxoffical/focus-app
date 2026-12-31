@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../config.dart';
 import '../../state/account_store.dart';
@@ -38,14 +39,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   Future<void> _apple() => _run(() async {
     try {
-      final cred = await SignInWithApple.getAppleIDCredential(
-        scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
-      );
+      final cred = await SignInWithApple.getAppleIDCredential(scopes: [AppleIDAuthorizationScopes.email]);
       final token = cred.identityToken;
       if (token == null) throw Exception('Apple sign-in did not return a token');
-      final name = [cred.givenName, cred.familyName].whereType<String>().join(' ').trim();
       if (!mounted) return;
-      await context.read<AccountStore>().signInWithApple(token, name);
+      await context.read<AccountStore>().signInWithApple(token, cred.authorizationCode);
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return;
       rethrow;
@@ -190,10 +188,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             label: const Text('Continue with email'),
                           ),
                           const SizedBox(height: 16),
-                          Text(
-                            'By continuing you agree to the Terms and Privacy Policy.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text('By continuing you agree to the ', style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted)),
+                              _Link('Terms', AppConfig.termsUrl),
+                              Text(' and ', style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted)),
+                              _Link('Privacy Policy', AppConfig.privacyUrl),
+                              Text('.', style: theme.textTheme.bodySmall?.copyWith(color: Royal.muted)),
+                            ],
                           ),
                         ],
                       ),
@@ -234,5 +238,31 @@ class _Perk extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Royal.parchment, shadows: Royal.textShadow),
       ),
     ],
+  );
+}
+
+class _Link extends StatelessWidget {
+  const _Link(this.label, this.url);
+  final String label;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    link: true,
+    child: InkWell(
+      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Royal.goldLight,
+            decoration: TextDecoration.underline,
+            decorationColor: Royal.goldLight,
+          ),
+        ),
+      ),
+    ),
   );
 }
