@@ -67,7 +67,7 @@ class _RealmScreenState extends State<RealmScreen> {
           const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: SectionLabel('Build')),
           for (final b in realm.buildings)
             ListTile(
-              leading: _SheetIcon(iconFor(b.key)),
+              leading: _SheetIcon(b.key, dim: !b.unlocked),
               title: Text(b.name),
               subtitle: b.unlocked ? CostLabel(coins: b.cost.coins, gems: b.cost.gems) : Text('Unlocks at realm level ${b.unlockLevel}'),
               enabled: b.unlocked && user.coins >= b.cost.coins && user.gems >= b.cost.gems,
@@ -78,7 +78,7 @@ class _RealmScreenState extends State<RealmScreen> {
             const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 8), child: SectionLabel('Place decoration')),
             for (final i in realm.inventory)
               ListTile(
-                leading: _SheetIcon(iconFor(i.key)),
+                leading: _SheetIcon(i.key),
                 title: Text(i.name),
                 trailing: Text('x${i.quantity}'),
                 onTap: () => _act(_api.post('/realm/place', {'itemKey': i.key, 'x': x, 'y': y})),
@@ -98,7 +98,7 @@ class _RealmScreenState extends State<RealmScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: _SheetIcon(iconFor(p.key), size: 52),
+            leading: _SheetIcon(p.key, size: 64),
             title: Text(name, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Royal.goldLight)),
             subtitle: p.isBuilding ? Text('Level ${p.level} of ${realm.maxLevel}') : const Text('Decoration'),
           ),
@@ -125,7 +125,7 @@ class _RealmScreenState extends State<RealmScreen> {
     final realm = _realm;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('REALM'), actions: const [Balance()]),
+      appBar: AppBar(title: const Text('My Realm'), actions: const [Balance()]),
       body: realm == null
           ? Center(
               child: _error == null
@@ -144,7 +144,7 @@ class _RealmScreenState extends State<RealmScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     child: Row(
                       children: [
-                        const Crest(size: 44),
+                        const Art('keep', size: 58),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -187,33 +187,47 @@ class _RealmMap extends StatelessWidget {
   final void Function(int x, int y) onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      gradient: Royal.goldGradient,
-      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 10))],
-    ),
-    child: Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
-        gradient: const RadialGradient(colors: [Royal.emeraldLight, Royal.emerald], radius: 1.1),
-      ),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: GridView.count(
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: realm.gridSize,
-          mainAxisSpacing: 5,
-          crossAxisSpacing: 5,
-          children: [
-            for (var y = 0; y < realm.gridSize; y++)
-              for (var x = 0; x < realm.gridSize; x++) _Tile(placement: realm.at(x, y), onTap: () => onTap(x, y)),
-          ],
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: Royal.goldGradient,
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 10))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(17),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              image: DecorationImage(image: AssetImage('assets/images/art/grass.jpg'), repeat: ImageRepeat.repeat, scale: 2.2),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: GridView.count(
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: realm.gridSize,
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  children: [
+                    for (var y = 0; y < realm.gridSize; y++)
+                      for (var x = 0; x < realm.gridSize; x++) _Tile(placement: realm.at(x, y), onTap: () => onTap(x, y)),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-    ),
+      // Greenery around the kingdom's edge.
+      const Positioned(left: -14, top: -22, child: IgnorePointer(child: Art('tree', size: 64))),
+      const Positioned(right: -12, top: -18, child: IgnorePointer(child: Art('bushes', size: 52))),
+      const Positioned(left: -12, bottom: -16, child: IgnorePointer(child: Art('bushes', size: 50))),
+      const Positioned(right: -16, bottom: -22, child: IgnorePointer(child: Art('tree', size: 66))),
+    ],
   );
 }
 
@@ -231,72 +245,66 @@ class _Tile extends StatelessWidget {
       label: p == null ? 'Empty plot' : '${p.key}${building ? ', level ${p.level}' : ''}',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(9),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
-            color: p == null ? Colors.black.withValues(alpha: 0.12) : null,
-            gradient: p == null
-                ? null
-                : building
-                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Royal.navyLight, Royal.night])
-                : LinearGradient(colors: [Royal.emeraldLight, Royal.emerald.withValues(alpha: 0.9)]),
-            border: Border.all(
-              color: p == null ? Colors.white.withValues(alpha: 0.10) : Royal.gold.withValues(alpha: building ? 0.9 : 0.5),
-              width: building ? 1.3 : 1,
-            ),
-            boxShadow: building ? [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 3))] : null,
-          ),
-          child: p == null
-              ? Icon(Icons.add, size: 16, color: Colors.white.withValues(alpha: 0.25))
-              : Stack(
-                  children: [
-                    Center(
-                      child: ShaderMask(
-                        shaderCallback: (r) => Royal.goldGradient.createShader(r),
-                        child: Icon(iconFor(p.key), color: Colors.white, size: building ? 28 : 24),
-                      ),
+        borderRadius: BorderRadius.circular(10),
+        child: p == null
+            ? Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: const Color(0x2E3B2A10),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1),
+                ),
+                child: Icon(Icons.add, size: 16, color: Colors.white.withValues(alpha: 0.7)),
+              )
+            : Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: Transform.scale(
+                      scale: building ? 1.25 : 1.0,
+                      alignment: Alignment.bottomCenter,
+                      child: Image.asset(artFor(p.key), fit: BoxFit.contain, excludeFromSemantics: true),
                     ),
-                    if (building)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 3,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var i = 0; i < p.level; i++)
-                              Container(
-                                width: 4,
-                                height: 4,
-                                margin: const EdgeInsets.symmetric(horizontal: 1),
-                                decoration: const BoxDecoration(color: Royal.goldLight, shape: BoxShape.circle),
-                              ),
-                          ],
+                  ),
+                  if (building)
+                    Positioned(
+                      right: -2,
+                      top: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          gradient: Royal.goldGradient,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Royal.night, width: 1),
+                        ),
+                        child: Text(
+                          '${p.level}',
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Royal.night),
                         ),
                       ),
-                  ],
-                ),
-        ),
+                    ),
+                ],
+              ),
       ),
     );
   }
 }
 
 class _SheetIcon extends StatelessWidget {
-  const _SheetIcon(this.icon, {this.size = 42});
-  final IconData icon;
+  const _SheetIcon(this.keyName, {this.size = 48, this.dim = false});
+  final String keyName;
   final double size;
+  final bool dim;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
+    padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * 0.28),
+      borderRadius: BorderRadius.circular(size * 0.25),
       gradient: const LinearGradient(colors: [Royal.navyLight, Royal.night]),
-      border: Border.all(color: Royal.gold.withValues(alpha: 0.6)),
+      border: Border.all(color: Royal.gold.withValues(alpha: 0.5)),
     ),
-    child: Icon(icon, color: Royal.goldLight, size: size * 0.55),
+    child: Art(keyName, size: size, dim: dim),
   );
 }

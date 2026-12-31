@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../state/account_store.dart';
 import '../../state/focus_controller.dart';
 import '../theme.dart';
 import '../widgets/balance.dart';
@@ -63,16 +64,26 @@ class _FocusScreenState extends State<FocusScreen> {
   @override
   Widget build(BuildContext context) {
     final focus = context.watch<FocusController>();
+    final account = context.watch<AccountStore>();
+    final user = account.user;
     final theme = Theme.of(context);
     final result = focus.lastResult;
     final total = focus.session != null ? Duration(minutes: focus.session!.plannedMinutes) : Duration(minutes: _minutes);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('FOCUS'), actions: const [Balance()]),
+      appBar: AppBar(title: const Text('Focus'), actions: const [Balance()]),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            if (user != null) ...[
+              Text('Welcome back, ${user.displayName}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                'Your kingdom grows while you focus.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: Royal.parchment.withValues(alpha: 0.8)),
+              ),
+              const SizedBox(height: 12),
+            ],
             Center(
               child: _FocusDial(
                 progress: focus.running ? focus.progress : 0,
@@ -83,6 +94,22 @@ class _FocusScreenState extends State<FocusScreen> {
             const SizedBox(height: 24),
             if (result != null) ...[_ResultCard(result: result, onClose: focus.clearResult), const SizedBox(height: 20)],
             if (!focus.running) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatCard(art: 'tree', value: '${account.stats.streakDays}', label: 'day streak'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatCard(art: 'chest_closed', value: '${user?.chestProgress ?? 0}/60', label: 'next chest'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatCard(art: 'keep', value: '${account.stats.realmLevel}', label: 'realm level'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
               RoyalPanel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,7 +152,7 @@ class _FocusScreenState extends State<FocusScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: focus.busy ? null : () => _start(focus), child: const Text('BEGIN FOCUS')),
+              FilledButton(onPressed: focus.busy ? null : () => _start(focus), child: const Text('Begin Focus')),
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -170,6 +197,29 @@ class _FocusScreenState extends State<FocusScreen> {
       ),
     );
   }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.art, required this.value, required this.label});
+  final String art;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => RoyalPanel(
+    padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+    child: Column(
+      children: [
+        Art(art, size: 46),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Royal.goldLight),
+        ),
+        Text(label, style: const TextStyle(fontSize: 11, color: Royal.muted)),
+      ],
+    ),
+  );
 }
 
 class _LengthChip extends StatelessWidget {
@@ -222,24 +272,20 @@ class _FocusDial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 270,
+    dimension: 280,
     child: CustomPaint(
       painter: _DialPainter(progress),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ShaderMask(
-              shaderCallback: (r) => Royal.goldGradient.createShader(r),
-              child: const Icon(Icons.castle, size: 30, color: Colors.white),
-            ),
-            const SizedBox(height: 6),
+            const Art('island', size: 92),
             Text(
               label,
               style: const TextStyle(
                 fontFamily: Royal.display,
                 fontWeight: FontWeight.w700,
-                fontSize: 50,
+                fontSize: 42,
                 color: Royal.parchment,
                 fontFeatures: [FontFeature.tabularFigures()],
               ),

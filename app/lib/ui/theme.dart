@@ -25,8 +25,8 @@ abstract final class Royal {
     stops: [0, 0.45, 1],
   );
 
-  static const display = 'Cinzel';
-  static const serif = 'Cormorant';
+  static const display = 'Poppins';
+  static const serif = 'Poppins';
 }
 
 const gold = Royal.gold;
@@ -54,9 +54,9 @@ ThemeData buildTheme() {
   );
 
   TextStyle display(double size, [FontWeight w = FontWeight.w700]) =>
-      TextStyle(fontFamily: Royal.display, fontSize: size, fontWeight: w, color: Royal.parchment, letterSpacing: 0.5);
+      TextStyle(fontFamily: Royal.display, fontSize: size, fontWeight: w, color: Royal.parchment, letterSpacing: 0);
 
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true, brightness: Brightness.dark);
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, brightness: Brightness.dark, fontFamily: 'Poppins');
   final text = base.textTheme
       .apply(bodyColor: Royal.parchment, displayColor: Royal.parchment)
       .copyWith(
@@ -67,7 +67,7 @@ ThemeData buildTheme() {
         headlineMedium: display(26),
         headlineSmall: display(22),
         titleLarge: display(19),
-        titleMedium: display(15, FontWeight.w600).copyWith(letterSpacing: 1.2),
+        titleMedium: display(15, FontWeight.w600),
       );
 
   return base.copyWith(
@@ -79,7 +79,7 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: display(22).copyWith(color: Royal.goldLight, letterSpacing: 1.5),
+      titleTextStyle: display(24, FontWeight.w800).copyWith(color: Royal.goldLight),
       iconTheme: const IconThemeData(color: Royal.goldLight),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -89,7 +89,7 @@ ThemeData buildTheme() {
         disabledBackgroundColor: Royal.gold.withValues(alpha: 0.35),
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontFamily: Royal.display, fontWeight: FontWeight.w700, fontSize: 16, letterSpacing: 1.5),
+        textStyle: const TextStyle(fontFamily: Royal.display, fontWeight: FontWeight.w700, fontSize: 16, letterSpacing: 0.3),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -197,6 +197,11 @@ ThemeData buildTheme() {
 /// The painted kingdom behind every screen, darkened so text stays readable.
 class RoyalBackdrop extends StatelessWidget {
   const RoyalBackdrop({super.key, required this.child, this.image = 'assets/images/kingdom_bg.jpg', this.dim = 0.80});
+
+  static const focus = 'assets/images/valley_bg.jpg';
+  static const realm = 'assets/images/kingdom_bg.jpg';
+  static const treasury = 'assets/images/treasury_bg.jpg';
+  static const ranks = 'assets/images/courtyard_bg.jpg';
   final Widget child;
   final String image;
 
@@ -227,6 +232,9 @@ class RoyalBackdrop extends StatelessWidget {
     ],
   );
 }
+
+/// Painted game art for a building, decoration or item, by catalog key.
+String artFor(String key) => 'assets/images/art/$key.png';
 
 /// Icons for buildings and decorations, by catalog key.
 IconData iconFor(String key) => switch (key) {

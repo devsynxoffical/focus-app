@@ -70,10 +70,10 @@ class ProfileScreen extends StatelessWidget {
     final theme = Theme.of(context);
     if (user == null) return const SizedBox.shrink();
 
-    Widget stat(IconData icon, String label, String value) => Expanded(
+    Widget stat(String art, String label, String value) => Expanded(
       child: Column(
         children: [
-          Icon(icon, color: Royal.goldLight, size: 22),
+          Art(art, size: 40),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -93,7 +93,7 @@ class ProfileScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('PROFILE')),
+      appBar: AppBar(title: const Text('Profile')),
       body: RefreshIndicator(
         onRefresh: account.refresh,
         child: ListView(
@@ -127,10 +127,35 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
               child: Row(
                 children: [
-                  stat(Icons.hourglass_bottom, 'focused', formatMinutes(stats.totalMinutes)),
-                  stat(Icons.flag, 'sessions', '${stats.sessionsCompleted}'),
-                  stat(Icons.local_fire_department, 'day streak', '${stats.streakDays}'),
-                  stat(Icons.castle, 'realm level', '${stats.realmLevel}'),
+                  stat('coin', 'focused', formatMinutes(stats.totalMinutes)),
+                  stat('banner', 'sessions', '${stats.sessionsCompleted}'),
+                  stat('tree', 'day streak', '${stats.streakDays}'),
+                  stat('keep', 'realm level', '${stats.realmLevel}'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            RoyalPanel(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Row(
+                children: [
+                  const Art('island', size: 84),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Realm level ${stats.realmLevel}',
+                          style: theme.textTheme.titleLarge?.copyWith(color: Royal.goldLight, fontWeight: FontWeight.w800),
+                        ),
+                        const Text(
+                          'Keep focusing to grow your kingdom and unlock new buildings.',
+                          style: TextStyle(color: Royal.muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

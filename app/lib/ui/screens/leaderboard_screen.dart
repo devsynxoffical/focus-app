@@ -46,9 +46,34 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final entries = _entries;
     return Scaffold(
-      appBar: AppBar(title: const Text('HALL OF FAME')),
+      appBar: AppBar(title: const Text('Hall of Fame')),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: RoyalPanel(
+              padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+              child: Row(
+                children: [
+                  const Art('keep', size: 64),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Greatest kingdoms',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Royal.goldLight, fontWeight: FontWeight.w800),
+                        ),
+                        const Text('Ranked by minutes of finished focus', style: TextStyle(color: Royal.muted, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  const Art('banner', size: 44),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: SizedBox(

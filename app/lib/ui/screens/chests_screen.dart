@@ -53,11 +53,8 @@ class _ChestsScreenState extends State<ChestsScreen> {
         await showDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
-            icon: ShaderMask(
-              shaderCallback: (r) => Royal.goldGradient.createShader(r),
-              child: const Icon(Icons.redeem, size: 56, color: Colors.white),
-            ),
-            title: const Text('TREASURE!', textAlign: TextAlign.center),
+            icon: const Art('chest_open', size: 130),
+            title: const Text('Treasure!', textAlign: TextAlign.center),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -82,7 +79,7 @@ class _ChestsScreenState extends State<ChestsScreen> {
               FilledButton(
                 onPressed: () => Navigator.pop(c),
                 style: FilledButton.styleFrom(minimumSize: const Size(160, 46)),
-                child: const Text('CLAIM'),
+                child: const Text('Claim'),
               ),
             ],
           ),
@@ -103,7 +100,7 @@ class _ChestsScreenState extends State<ChestsScreen> {
     final closed = chests?.where((c) => !c.isOpen).toList() ?? [];
     final opened = chests?.where((c) => c.isOpen).toList() ?? [];
     return Scaffold(
-      appBar: AppBar(title: const Text('TREASURY'), actions: const [Balance()]),
+      appBar: AppBar(title: const Text('Treasury'), actions: const [Balance()]),
       body: chests == null
           ? Center(
               child: _error == null
@@ -124,6 +121,8 @@ class _ChestsScreenState extends State<ChestsScreen> {
                       children: [
                         Row(
                           children: [
+                            const Art('chest_closed', size: 40),
+                            const SizedBox(width: 10),
                             const SectionLabel('Next chest'),
                             const Spacer(),
                             Text(
@@ -183,7 +182,7 @@ class _ChestsScreenState extends State<ChestsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           child: Row(
                             children: [
-                              const Icon(Icons.inventory_2_outlined, color: Royal.muted),
+                              const Art('chest_open', size: 34),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: CostLabel(coins: c.reward?.coins ?? 0, gems: c.reward?.gems ?? 0),
@@ -222,17 +221,14 @@ class _ClosedChest extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: Royal.gold.withValues(alpha: 0.35), blurRadius: 30)],
               ),
-              child: ShaderMask(
-                shaderCallback: (r) => Royal.goldGradient.createShader(r),
-                child: const Icon(Icons.redeem, size: 62, color: Colors.white),
-              ),
+              child: const Art('chest_closed', size: 96),
             ),
           ),
         ),
         FilledButton(
           onPressed: onOpen,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
-          child: const Text('OPEN'),
+          child: const Text('Open'),
         ),
       ],
     ),

@@ -178,26 +178,13 @@ class SectionLabel extends StatelessWidget {
   );
 }
 
-/// A gold coin drawn as an icon in a ring.
+/// The gold coin, from the game art.
 class CoinIcon extends StatelessWidget {
   const CoinIcon({super.key, this.size = 18});
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: Royal.goldGradient,
-      border: Border.all(color: Royal.goldDark, width: size * 0.07),
-    ),
-    alignment: Alignment.center,
-    child: Text(
-      'C',
-      style: TextStyle(fontFamily: Royal.display, fontWeight: FontWeight.w700, fontSize: size * 0.55, color: Royal.goldDark, height: 1),
-    ),
-  );
+  Widget build(BuildContext context) => Image.asset(artFor('coin'), width: size, height: size, excludeFromSemantics: true);
 }
 
 class GemIcon extends StatelessWidget {
@@ -205,5 +192,24 @@ class GemIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Icon(Icons.diamond, size: size, color: gem);
+  Widget build(BuildContext context) => Image.asset(artFor('gem'), width: size, height: size, excludeFromSemantics: true);
+}
+
+/// A piece of game art (building, chest, tree...) by catalog key.
+class Art extends StatelessWidget {
+  const Art(this.keyName, {super.key, this.size = 48, this.dim = false});
+  final String keyName;
+  final double size;
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) {
+    final img = Image.asset(artFor(keyName), width: size, height: size, fit: BoxFit.contain, excludeFromSemantics: true);
+    return dim
+        ? Opacity(
+            opacity: 0.35,
+            child: ColorFiltered(colorFilter: const ColorFilter.mode(Colors.grey, BlendMode.saturation), child: img),
+          )
+        : img;
+  }
 }

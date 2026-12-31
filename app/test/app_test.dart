@@ -139,7 +139,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(account.status, AccountStatus.signedIn);
-    expect(find.text('BEGIN FOCUS'), findsOneWidget);
+    expect(find.text('Welcome back, Ann'), findsOneWidget);
     focus.reset();
   });
 }
